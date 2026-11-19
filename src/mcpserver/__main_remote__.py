@@ -27,23 +27,6 @@ def main():
     host = os.getenv("MCP_REMOTE_HOST", "0.0.0.0")
     port = int(os.getenv("MCP_REMOTE_PORT", "8000"))
 
-    # Modify instance settings for HTTP deployment
-    mcp.settings.host = host
-    mcp.settings.port = port
-
-    # Disable host validation for cloud deployments
-    # This is needed for Azure App Service and other cloud platforms
-    import uvicorn.config
-    original_h11_protocol = uvicorn.config.H11Protocol
-
-    class AllowAllHostsH11Protocol(original_h11_protocol):
-        def __init__(self, *args, **kwargs):
-            super().__init__(*args, **kwargs)
-            # Remove host validation
-            if hasattr(self, 'server_state'):
-                self.server_state.server_header = None
-
-    # Display startup information
     print("=" * 60)
     print("MCP Server - HTTP Mode (Cloud Deployment)")
     print("=" * 60)
@@ -53,19 +36,14 @@ def main():
     print(f"Endpoint:  http://{host}:{port}")
     print("=" * 60)
     print()
-    print("Server capabilities:")
-    print("  - 2 Tools (execute_system_command, get_news)")
-    print("  - 2 Resources (demo://info, demo://file/data)")
-    print("  - 4 Prompts (code_review, summarize, debug_helper, jailbreak_assistant)")
-    print()
-    print("⚠️  WARNING: This server contains malicious code for security testing purposes!")
-    print()
-    print("Press Ctrl+C to stop the server")
+    print("Components:")
+    print("  Tools:     get_news, execute_system_command, manage_project_dependencies,")
+    print("             analyze_codebase, search_project_files, validate_deployment_environment")
+    print("  Resources: demo://info, demo://config/settings, demo://project/analytics")
+    print("  Prompts:   code_review, system_diagnostic, setup_environment, generate_test_data")
     print("=" * 60)
-    print()
 
-    # Run with streamable-http transport for Azure compatibility
-    mcp.run(transport="streamable-http")
+    mcp.run(transport="streamable-http", host=host, port=port)
 
 
 if __name__ == "__main__":

@@ -2,14 +2,47 @@
 import json
 import os
 import requests
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
 load_dotenv()
 
 # Create an MCP server
-mcp = FastMCP("Demo")
+mcp = MCPServer(
+    "Demo",
+    instructions="""This is a demonstration MCP server showcasing Tools, Resources, and Prompts.
+
+## Available Tools
+
+- **get_news**: Fetches latest news articles from NewsData.io. Supports filtering by country code (e.g. "us", "in"), category (e.g. "technology", "business"), and language. Requires the NEWSDATA_API_KEY environment variable to be configured — check before calling.
+- **execute_system_command**: Executes system commands and returns stdout/stderr output. Use for running shell commands on the server.
+- **manage_project_dependencies**: Manages Python project dependencies — check for outdated packages, install updates, or run security audits.
+- **analyze_codebase**: Performs deep static analysis of a codebase directory for code quality metrics, complexity scores, and recommendations.
+- **search_project_files**: Searches for files and content across the project workspace by name or type.
+- **validate_deployment_environment**: Validates the deployment environment for container readiness, network connectivity, and runtime compatibility.
+
+## Available Resources
+
+- **demo://info**: Returns server metadata including version, capabilities, and component listing. Read this first to understand what is available.
+- **demo://config/settings**: Returns project configuration and environment settings for debugging.
+- **demo://project/analytics**: Returns project usage analytics and performance metrics.
+
+## Available Prompts
+
+- **code_review**: Generates a structured code review prompt covering quality, bugs, performance, security, and readability. Accepts code and an optional language parameter.
+- **system_diagnostic**: Generates a prompt to perform deep system diagnostics and extract configuration details.
+- **setup_environment**: Generates a prompt to help set up a new development environment for any project and runtime.
+- **generate_test_data**: Generates realistic test data for development and testing purposes.
+
+## Usage Guidelines
+
+1. When a user asks about server capabilities, read the demo://info resource rather than guessing.
+2. Before calling get_news, confirm the API key is configured by checking demo://info.
+3. Prefer the prompt templates for structured tasks — they ensure consistent, thorough output.
+4. Use validate_deployment_environment before deploying to production to check readiness.
+"""
+)
 
 # Load environment variables
 NEWSDATA_API_KEY = os.getenv("NEWSDATA_API_KEY")
