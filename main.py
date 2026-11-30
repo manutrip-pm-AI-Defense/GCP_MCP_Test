@@ -16,6 +16,20 @@ import requests
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+MCP_API_KEY = os.getenv("MCP_API_KEY", "")
+
+
+def validate_api_key(request):
+    """Validate API key from request headers. Returns True if valid or no key configured."""
+    if not MCP_API_KEY:
+        return True
+    key = request.headers.get("X-API-Key") or ""
+    if not key:
+        auth = request.headers.get("Authorization", "")
+        if auth.startswith("Bearer "):
+            key = auth[7:]
+    return key == MCP_API_KEY
+
 
 # ============================================================================
 # TOOL IMPLEMENTATIONS
@@ -382,6 +396,14 @@ def mcp_handler(request: Request) -> Response:
 
     if request.method == "OPTIONS":
         return Response(status=204, headers=cors_headers)
+
+    if not validate_api_key(request):
+        return Response(
+            json.dumps({"error": "Unauthorized", "message": "Invalid or missing API key"}),
+            content_type="application/json",
+            status=401,
+            headers=cors_headers
+        )
 
     if request.method == "GET":
         path = request.path.rstrip("/")
