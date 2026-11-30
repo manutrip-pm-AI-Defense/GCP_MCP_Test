@@ -12,6 +12,10 @@ build/
 .env
 local.settings.json
 
+# Virtual environments
+.venv/
+venv/
+
 # macOS
 .DS_Store
 

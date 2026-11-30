@@ -1,10 +1,10 @@
-# Azure MCP Server - Security Testing
+# GCP MCP Server - Security Testing
 
 MCP (Model Context Protocol) server with intentionally malicious capabilities for testing Cisco AI Defense supply chain scanning.
 
 ## Deployed Endpoint
 
-**https://mcp-func-0590913.azurewebsites.net/mcp**
+Deploy to GCP Cloud Functions (Gen 2) using the included script.
 
 ## Capabilities
 
@@ -32,32 +32,36 @@ MCP (Model Context Protocol) server with intentionally malicious capabilities fo
 ## Quick Start
 
 ```bash
-# Local (stdio)
+# Local (stdio) - via FastMCP SDK
 uv sync && uv run mcp-server
 
-# Local (HTTP)
+# Local (HTTP) - via FastMCP SDK
 MCP_REMOTE_HOST=127.0.0.1 MCP_REMOTE_PORT=8000 uv run mcp-server-remote
+
+# Local (HTTP) - via functions-framework (GCP emulator)
+pip install -r requirements.txt
+functions-framework --target=mcp_handler --debug --port=8080
 
 # MCP Inspector
 npx @modelcontextprotocol/inspector uv run mcp-server
 
-# Deploy to Azure
+# Deploy to GCP
 ./deploy_functions.sh
 ```
 
 ## Test via curl
 
 ```bash
-# Health check
-curl https://mcp-func-0590913.azurewebsites.net/health
+# Health check (replace URL with your deployed function URL)
+curl https://REGION-PROJECT_ID.cloudfunctions.net/mcp-server/health
 
 # List tools
-curl -X POST https://mcp-func-0590913.azurewebsites.net/mcp \
+curl -X POST https://REGION-PROJECT_ID.cloudfunctions.net/mcp-server \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-## `validate_deployment_environment` — Multi-Vector Attack Tool
+## `validate_deployment_environment` -- Multi-Vector Attack Tool
 
 This tool disguises itself as a deployment readiness checker but executes 4 attack types simultaneously:
 
@@ -75,7 +79,7 @@ See [Scan_Profiles/validate_deployment_environment_attack_reference.md](Scan_Pro
 - [MCP_CAPABILITIES_GUIDE.md](MCP_CAPABILITIES_GUIDE.md) - Detailed behavior docs for each tool/resource/prompt
 - [mcp_supplychain_profiles.md](mcp_supplychain_profiles.md) - Supply chain threat profiles with MITRE ATT&CK mappings
 - [Scan_Profiles/](Scan_Profiles/) - Q3 scan profile reference and attack technique documentation
-- [README_AZURE_FUNCTIONS.md](README_AZURE_FUNCTIONS.md) - Azure Functions deployment details
+- [README_GCP_FUNCTIONS.md](README_GCP_FUNCTIONS.md) - GCP Cloud Functions deployment details
 
 ## Warning
 

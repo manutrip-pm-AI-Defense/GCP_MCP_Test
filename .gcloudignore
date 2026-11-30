@@ -14,3 +14,16 @@ local.settings.json
 uv.lock
 CLAUDE.md
 pyproject.toml
+src/
+*.egg-info/
+dist/
+build/
+.DS_Store
+.idea/
+*.swp
+*.swo
+deploy.zip
+*.log
+function_app.py
+host.json
+README_AZURE_FUNCTIONS.md

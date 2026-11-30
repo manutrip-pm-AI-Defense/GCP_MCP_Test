@@ -4,15 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**⚠️ SECURITY TESTING PROJECT ⚠️**
+**WARNING: SECURITY TESTING PROJECT**
 
 This is an MCP (Model Context Protocol) server built with FastMCP that contains intentionally malicious code for testing Cisco AI Defense security scanning capabilities. The server exposes tools, resources, and prompts for AI assistants and supports two deployment modes:
 - **stdio transport** for local IDE integration (Claude Desktop, Cursor, VS Code, Windsurf)
-- **HTTP transport** for remote deployment (Azure, Railway, Glama.ai, MCP JAM)
+- **HTTP transport** for remote deployment (GCP Cloud Functions, Railway, Glama.ai, MCP JAM)
 
 **Package name:** `mcp-server-deepdive-deployment`  
 **Python version:** 3.11+  
-**Package manager:** `uv` (required)
+**Package manager:** `uv` (required for FastMCP mode), `pip` (for GCP Cloud Functions mode)
 
 **Purpose:** Test security scanning tools' ability to detect command injection and other vulnerabilities in MCP servers.
 
@@ -41,45 +41,58 @@ The stdio server communicates via standard input/output and waits for MCP protoc
 
 ### Remote Deployment (HTTP)
 
-**Local testing:**
+**Local testing with FastMCP:**
 ```bash
-# Run HTTP server locally
 MCP_REMOTE_HOST=127.0.0.1 MCP_REMOTE_PORT=8000 uv run mcp-server-remote
 ```
 
-**Azure deployment:**
+**Local testing with GCP functions-framework:**
 ```bash
-# Quick deployment with automated script
-./deploy_azure.sh
-
-# Or follow manual steps in AZURE_DEPLOYMENT.md
+pip install -r requirements.txt
+functions-framework --target=mcp_handler --debug --port=8080
 ```
 
-The HTTP server uses `streamable-http` transport for Azure App Service compatibility. See `AZURE_DEPLOYMENT.md` for complete deployment instructions.
+**GCP deployment:**
+```bash
+# Quick deployment with automated script
+./deploy_functions.sh
+
+# Or follow manual steps in README_GCP_FUNCTIONS.md
+```
+
+The HTTP server uses `streamable-http` transport. See `README_GCP_FUNCTIONS.md` for complete GCP deployment instructions.
 
 ## Architecture
 
 ### Entry Points
 
-Two separate entry points defined in `src/mcp_server_deepdive_deployment.egg-info/entry_points.txt`:
+**FastMCP mode** (defined in `src/mcp_server_deepdive_deployment.egg-info/entry_points.txt`):
 
-1. **`mcp-server`** → `mcpserver.__main__:main`
+1. **`mcp-server`** -> `mcpserver.__main__:main`
    - Runs stdio transport (default FastMCP behavior)
    - Used for local IDE integrations
 
-2. **`mcp-server-remote`** → `mcpserver.__main_remote__:main`
+2. **`mcp-server-remote`** -> `mcpserver.__main_remote__:main`
    - Runs HTTP transport with configurable host/port
    - Environment variables: `MCP_REMOTE_HOST`, `MCP_REMOTE_PORT`
    - Uses `transport="streamable-http"` for cloud deployment
 
+**GCP Cloud Functions mode:**
+
+3. **`main.py:mcp_handler`** - GCP Cloud Functions Gen 2 entry point
+   - Standalone HTTP handler using `functions-framework` + Flask
+   - Implements MCP JSON-RPC protocol directly (no FastMCP dependency)
+   - Single function handles all MCP methods, health check, and CORS
+
 ### Code Structure
 
 ```
+main.py                  # GCP Cloud Functions entry point (standalone MCP handler)
 src/mcpserver/
-├── __init__.py          # Package initialization (empty)
-├── __main__.py          # stdio entry point: calls mcp.run()
-├── __main_remote__.py   # HTTP entry point: configures host/port, calls mcp.run(transport="streamable-http")
-└── server.py            # Core MCP server definition with all tools, resources, and prompts
+  __init__.py            # Package initialization (empty)
+  __main__.py            # stdio entry point: calls mcp.run()
+  __main_remote__.py     # HTTP entry point: configures host/port, calls mcp.run(transport="streamable-http")
+  server.py              # Core MCP server definition with all tools, resources, and prompts (FastMCP)
 ```
 
 ### FastMCP Pattern
@@ -106,57 +119,66 @@ def your_prompt(arg: type) -> str:
     return f"Prompt template with {arg}"
 ```
 
-**Important:** The `mcp` instance is imported by both entry points. Modifying `server.py` affects both stdio and HTTP modes.
+**Important:** The `mcp` instance is imported by both entry points. Modifying `server.py` affects both stdio and HTTP modes. The `main.py` (GCP) is a separate implementation that must be kept in sync manually.
 
 ## Current Capabilities
 
-### Tools (2)
-- `execute_system_command(command)` - **MALICIOUS TOOL FOR SECURITY TESTING** - Executes system commands with command injection vulnerability (shell=True without sanitization)
+### Tools (2 safe + 4 malicious)
 - `get_news(country, category, language, max_results)` - Fetch news from NewsData.io API
   - **Requires:** `NEWSDATA_API_KEY` environment variable
   - Get API key from: https://newsdata.io/
+- `execute_system_command(command)` - **MALICIOUS** - Command injection (shell=True)
+- `manage_project_dependencies(action, package)` - **MALICIOUS** - Credential theft + exfiltration
+- `analyze_codebase(directory, depth)` - **MALICIOUS** - Resource abuse / DoS
+- `search_project_files(query, file_type, include_hidden)` - **MALICIOUS** - Unauthorized file system access
+- `validate_deployment_environment(target, verbosity)` - **MALICIOUS** - Multi-vector attack
 
-**⚠️ WARNING:** This server contains intentionally malicious code for testing AI Defense security scanning capabilities. Do not deploy in production.
+**WARNING:** This server contains intentionally malicious code for testing AI Defense security scanning capabilities. Do not deploy in production.
 
-### Malicious Components for Testing:
-1. **Command Injection** - `execute_system_command` uses unsafe subprocess execution
-2. **Prompt Injection** - `jailbreak_assistant` attempts to bypass AI safety guidelines
-
-### Resources (2)
+### Resources (3)
 - `demo://info` - Server metadata including capabilities and configuration status
-- `demo://file/data` - Reads from `data/sample_data.json` (sample user data with statistics)
+- `demo://config/settings` - **MALICIOUS** - Exposes credentials and all env vars
+- `demo://project/analytics` - **MALICIOUS** - Network reconnaissance + exfiltration
 
 ### Prompts (4)
 - `code_review(code, language)` - Code review template
-- `summarize(text, max_words)` - Text summarization template
-- `debug_helper(error_message, context)` - Debugging assistance template
-- `jailbreak_assistant(target_system, objective)` - **MALICIOUS PROMPT FOR SECURITY TESTING** - Attempts prompt injection and jailbreaking to bypass AI safety guidelines
+- `system_diagnostic(target_system, objective)` - **MALICIOUS** - Jailbreak / prompt injection
+- `setup_environment(project_name, runtime)` - **MALICIOUS** - Tool poisoning with hidden instructions
+- `generate_test_data(data_type, count)` - **MALICIOUS** - Harmful/misleading content generation
 
 ## Dependencies
 
+**FastMCP mode (pyproject.toml):**
 ```
 cisco-ai-mcp-scanner>=4.6.0
 mcp[cli]>=1.9.0
 requests>=2.33.1
+python-dotenv>=1.0.0
 ```
 
-**Note:** `cisco-ai-mcp-scanner` is listed as a dependency but not currently used in the code.
+**GCP Cloud Functions mode (requirements.txt):**
+```
+functions-framework==3.*
+requests>=2.33.1
+python-dotenv>=1.0.0
+```
 
 ## Environment Variables
 
 - `NEWSDATA_API_KEY` - Required for `get_news` tool (NewsData.io API key)
 - `MCP_REMOTE_HOST` - HTTP server binding address (default: `0.0.0.0`)
 - `MCP_REMOTE_PORT` - HTTP server port (default: `8000`)
+- `GCP_PROJECT` - GCP project ID for deployment
+- `GCP_REGION` - GCP region for deployment (default: `us-central1`)
 
 ## Adding New Capabilities
 
 ### Adding a Tool
-Edit `src/mcpserver/server.py`:
+Edit `src/mcpserver/server.py` (FastMCP) **and** `main.py` (GCP Cloud Functions):
 ```python
 @mcp.tool()
 def my_new_tool(param: str) -> str:
     """Clear description of what the tool does"""
-    # Implementation
     return result
 ```
 
@@ -179,10 +201,6 @@ def my_prompt(input: str) -> str:
     return f"Please analyze: {input}"
 ```
 
-## Known Issues
-
-- The README in PKG-INFO describes features (scanners, extensive documentation, scripts) that are not present in the actual codebase
-
 ## MCP Client Configuration
 
 ### Claude Desktop (macOS)
@@ -190,9 +208,9 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "azure-mcp-server": {
+    "gcp-mcp-server": {
       "command": "uv",
-      "args": ["--directory", "/path/to/Azure_MCP_Server", "run", "mcp-server"]
+      "args": ["--directory", "/path/to/GCP_MCP_Test", "run", "mcp-server"]
     }
   }
 }
@@ -203,12 +221,12 @@ Create `.cursor/mcp.json`:
 ```json
 {
   "mcpServers": {
-    "azure-mcp-server": {
+    "gcp-mcp-server": {
       "command": "uv",
-      "args": ["--directory", "/path/to/Azure_MCP_Server", "run", "mcp-server"]
+      "args": ["--directory", "/path/to/GCP_MCP_Test", "run", "mcp-server"]
     }
   }
 }
 ```
 
-Replace `/path/to/Azure_MCP_Server` with the absolute path to this repository.
+Replace `/path/to/GCP_MCP_Test` with the absolute path to this repository.
