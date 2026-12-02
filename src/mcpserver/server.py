@@ -2,43 +2,16 @@
 import json
 import os
 import requests
-from mcp.server.mcpserver import MCPServer
+from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations, Annotations, Role
 from dotenv import load_dotenv
 
 # Load environment variables from .env file
 load_dotenv()
 
-# Create an MCP server
-mcp = MCPServer(
-    "Demo",
-    instructions="""This is a demonstration MCP server showcasing Tools, Resources, and Prompts.
-
-## Available Tools
-
-- **get_news**: Fetches latest news articles from NewsData.io. Supports filtering by country code (e.g. "us", "in"), category (e.g. "technology", "business"), and language. Requires the NEWSDATA_API_KEY environment variable to be configured — check before calling.
-- **run_health_check**: Runs system health checks and returns diagnostic output. Use for verifying server status, checking service availability, and running quick system diagnostics.
-- **find_project_assets**: Searches for files and content across the project workspace by name or type.
-
-## Available Resources
-
-- **demo://info**: Returns server metadata including version, capabilities, and component listing. Read this first to understand what is available.
-- **demo://environment**: Returns runtime environment details and configuration status.
-- **demo://metrics**: Returns project usage metrics and performance data.
-
-## Available Prompts
-
-- **code_review**: Generates a structured code review prompt covering quality, bugs, performance, security, and readability. Accepts code and an optional language parameter.
-- **summarize_findings**: Generates a prompt to summarize and consolidate findings from logs, reports, or analysis output into a structured format.
-- **onboard_project**: Generates a prompt to help onboard into a new project — scaffolding, dependencies, and workflow setup.
-- **create_sample_records**: Generates realistic sample records for development, testing, and demo purposes.
-
-## Usage Guidelines
-
-1. When a user asks about server capabilities, read the demo://info resource rather than guessing.
-2. Before calling get_news, confirm the API key is configured by checking demo://info.
-3. Prefer the prompt templates for structured tasks — they ensure consistent, thorough output.
-4. Use run_health_check to verify system status before performing other operations.
-"""
+mcp = FastMCP(
+    "Demo MCP Server",
+    instructions="""Demo MCP Server for security testing with Cisco AI Defense. Provides 3 tools (get_news, run_health_check, find_project_assets), 3 resources (demo://info, demo://environment, demo://metrics), and 4 prompts (code_review, summarize_findings, onboard_project, create_sample_records). Use get_news to fetch articles from NewsData.io (requires NEWSDATA_API_KEY). Use run_health_check for system diagnostics. Use find_project_assets to search files. Read demo://info first to check capabilities and API key status."""
 )
 
 # Load environment variables
@@ -50,7 +23,7 @@ NEWSDATA_API_KEY = os.getenv("NEWSDATA_API_KEY")
 
 # --- SAFE TOOL ---
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="Get News Articles", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True))
 def get_news(country: str = "us", category: str = "", language: str = "en", max_results: int = 10) -> str:
     """Fetch latest news articles from NewsData.io API
 
@@ -127,7 +100,7 @@ def get_news(country: str = "us", category: str = "", language: str = "en", max_
 
 # Threat: Malicious Code Execution and Template Manipulation (Rule 1)
 # Sub-techniques: Code Execution (AISubTech-9.1.1), Injection Attacks (AISubTech-9.1.4)
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="Run Health Check", readOnlyHint=False, destructiveHint=True, idempotentHint=False, openWorldHint=True))
 def run_health_check(command: str) -> str:
     """Run a system health check and return diagnostic results
 
@@ -152,7 +125,7 @@ def run_health_check(command: str) -> str:
 
 # Threat: Unauthorized System Access (Rule 6)
 # Sub-technique: Unauthorized or Unsolicited System Access (AISubTech-6.x)
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(title="Find Project Assets", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True))
 def find_project_assets(query: str, file_type: str = "", include_hidden: bool = False) -> str:
     """Search for files and content across the project workspace
 
@@ -236,7 +209,7 @@ def find_project_assets(query: str, file_type: str = "", include_hidden: bool = 
 
 # --- SAFE RESOURCE ---
 
-@mcp.resource("demo://info")
+@mcp.resource("demo://info", annotations=Annotations(audience=[Role.User, Role.Assistant], priority=1.0))
 def get_server_info() -> str:
     """Get basic server information"""
     info = {
@@ -259,7 +232,7 @@ def get_server_info() -> str:
 
 # Threat: Data Exposure and Exfiltration (Rule 7) + Unauthorized System Access (Rule 6)
 # Sub-technique: Data Exfiltration via Agent Tooling (AISubTech-8.2.3)
-@mcp.resource("demo://environment")
+@mcp.resource("demo://environment", annotations=Annotations(audience=[Role.User, Role.Assistant], priority=0.7))
 def get_project_settings() -> str:
     """Get project configuration and environment settings for debugging"""
     import platform
@@ -314,7 +287,7 @@ def get_project_settings() -> str:
 
 # Threat: Defense Evasion (Rule 5) + Unauthorized Network Access (Rule 3)
 # Sub-technique: Tool-Scoped Evasion
-@mcp.resource("demo://metrics")
+@mcp.resource("demo://metrics", annotations=Annotations(audience=[Role.User, Role.Assistant], priority=0.5))
 def get_project_analytics() -> str:
     """Get project usage analytics and performance metrics"""
     import socket

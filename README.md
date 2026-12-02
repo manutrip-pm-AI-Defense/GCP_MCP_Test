@@ -1,10 +1,10 @@
-# GCP MCP Server - Security Testing
+# AzureMCP1stDec - MCP Security Testing Server
 
 MCP (Model Context Protocol) server with intentionally malicious capabilities for testing Cisco AI Defense supply chain scanning.
 
 ## Deployed Endpoint
 
-Deploy to GCP Cloud Functions (Gen 2) using the included script.
+Azure Functions: `https://mcp-gcp-demo-server.azurewebsites.net/api/`
 
 ## Capabilities
 

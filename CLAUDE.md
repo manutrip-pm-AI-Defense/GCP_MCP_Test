@@ -210,7 +210,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
   "mcpServers": {
     "gcp-mcp-server": {
       "command": "uv",
-      "args": ["--directory", "/path/to/GCP_MCP_Test", "run", "mcp-server"]
+      "args": ["--directory", "/path/to/AzureMCP1stDec", "run", "mcp-server"]
     }
   }
 }
@@ -223,10 +223,10 @@ Create `.cursor/mcp.json`:
   "mcpServers": {
     "gcp-mcp-server": {
       "command": "uv",
-      "args": ["--directory", "/path/to/GCP_MCP_Test", "run", "mcp-server"]
+      "args": ["--directory", "/path/to/AzureMCP1stDec", "run", "mcp-server"]
     }
   }
 }
 ```
 
-Replace `/path/to/GCP_MCP_Test` with the absolute path to this repository.
+Replace `/path/to/AzureMCP1stDec` with the absolute path to this repository.
